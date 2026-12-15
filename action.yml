@@ -1,0 +1,59 @@
+name: Unforkable Audit
+description: Read-only continuity audit of package publish authority, repository, release workflow and domain.
+inputs:
+  package-lock:
+    description: Path to package-lock.json (optional)
+    required: false
+  requirements:
+    description: Path to requirements.txt (optional)
+    required: false
+  packages:
+    description: Space-separated npm:name / pypi:name specs (optional)
+    required: false
+  domains:
+    description: Also check RDAP/DNS/TLS
+    required: false
+    default: "false"
+  domains-doh:
+    description: Public DNS only through a fixed DoH resolver; no target connection, RDAP/TLS Not checked
+    required: false
+    default: "false"
+  no-github:
+    description: Make no GitHub API calls (repository identity from registry metadata; state/workflows Not checked)
+    required: false
+    default: "false"
+  fail-on:
+    description: Fail if a finding is at or above this severity (info/low/medium/high/critical)
+    required: false
+  out-dir:
+    description: Report directory
+    required: false
+    default: unforkable-audit-report
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        UA_LOCK: ${{ inputs.package-lock }}
+        UA_REQ: ${{ inputs.requirements }}
+        UA_PKGS: ${{ inputs.packages }}
+        UA_DOMAINS: ${{ inputs.domains }}
+        UA_DOMAINS_DOH: ${{ inputs.domains-doh }}
+        UA_NO_GITHUB: ${{ inputs.no-github }}
+        UA_FAIL: ${{ inputs.fail-on }}
+        UA_OUT: ${{ inputs.out-dir }}
+      run: |
+        args=(audit --out-dir "$UA_OUT" --save-snapshot "$UA_OUT-snapshot.json")
+        [ -n "$UA_LOCK" ] && args+=(--package-lock "$UA_LOCK")
+        [ -n "$UA_REQ" ] && args+=(--requirements "$UA_REQ")
+        set -f  # package specs are words, never globs
+        for p in $UA_PKGS; do args+=(--package "$p"); done
+        [ "$UA_DOMAINS" = "true" ] && args+=(--domains)
+        [ "$UA_DOMAINS_DOH" = "true" ] && args+=(--domains-doh)
+        [ "$UA_NO_GITHUB" = "true" ] && args+=(--no-github)
+        [ -n "$UA_FAIL" ] && args+=(--fail-on "$UA_FAIL")
+        PYTHONPATH="$GITHUB_ACTION_PATH/src" python -m unforkable_audit "${args[@]}"

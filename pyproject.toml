@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unforkable-audit"
+version = "0.1.0"
+description = "Read-only continuity audit of the assets you cannot fork: package name, publish authority, repository, release workflow, domain."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Sharif Ahmed Mohammed Musaed AL-MAHMODI" }]
+keywords = ["supply-chain", "open-source", "continuity", "bus-factor", "provenance", "audit"]
+classifiers = ["Development Status :: 3 - Alpha", "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License", "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11", "Programming Language :: Python :: 3.12",
+  "Topic :: Security", "Topic :: Software Development :: Libraries"]
+dependencies = []
+
+[project.scripts]
+unforkable-audit = "unforkable_audit.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
