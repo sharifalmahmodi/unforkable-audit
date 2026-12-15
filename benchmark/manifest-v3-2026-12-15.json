@@ -1,0 +1,25 @@
+{
+  "benchmark": "unforkable-audit v3 fresh pre-registered",
+  "critical_types": [
+    "UA001",
+    "UA018/UA025",
+    "ecosyste.ms explicit archived=true with last_synced_at",
+    "RDAP expired/expiring<=30d"
+  ],
+  "design": "benchmark/design-v3.md",
+  "design_sha256": "6f531340ea34ae2c07d0df5bdfb5e3b5f51284ff6535eb64aefa41db4729e04a",
+  "frozen_at_utc": "2026-12-15T15:48:31Z",
+  "gate": "NOT YET unless human validation and all claimed scope complete",
+  "hard_limits": [
+    "zero api.github.com",
+    "no token/account/contact/upload/marketing",
+    "hard stop host on 429/rate-limit 403",
+    "no target-host connection or local DNS",
+    "CT context only, not served TLS"
+  ],
+  "input": "benchmark/packages.txt",
+  "input_sha256": "ab5bd311492ebae605c67235c799de3076eaea39b0bb31ec7638b8f39c59c4ff",
+  "prior_design_sha256": "951070d7e4989c63dd6d7aa6482674f84125a460b6eea4887908ebd677e39082",
+  "prior_snapshot_v2_sha256": "448721d75e52b458e1cf0643a69935fd7bb104b90cc05473734171bc05450e90",
+  "seed": 20261215
+}

@@ -1,0 +1,33 @@
+{
+  "benchmark": "unforkable-audit first real collection",
+  "collection_date_utc": "2026-12-15",
+  "tool_version": "0.1.0",
+  "input": "benchmark/packages.txt",
+  "input_sha256": "ab5bd311492ebae605c67235c799de3076eaea39b0bb31ec7638b8f39c59c4ff",
+  "design": "benchmark/design.md",
+  "design_sha256": "951070d7e4989c63dd6d7aa6482674f84125a460b6eea4887908ebd677e39082",
+  "packages": {"total": 222, "npm": 110, "pypi": 112},
+  "sample": "curated stratified set (see packages.txt header); NOT a random or prevalence sample of npm/PyPI",
+  "bulk_mode": {
+    "command": "PYTHONPATH=src python -m unforkable_audit audit --list benchmark/packages.txt --scorecard --no-github --min-interval 1.0 --timeout 30 --save-snapshot benchmark/snapshot-2026-12-15.json --out-dir benchmark/report-2026-12-15",
+    "sources": "npm registry full packument (gzip), PyPI JSON + PEP 740 integrity for up to 3 latest files, deps.dev project Scorecard",
+    "github": "not called (--no-github): repository identity as listed in registry metadata; state/workflows/CODEOWNERS/contributors Not checked. Unauthenticated GitHub is 60 requests/hour and no token was used.",
+    "domains": "not checked: the collection VM resolves public hosts to fake-IP 198.18/15 (example.com -> 198.18.83.177 on 2026-12-15), so the SSRF guard correctly refuses user-influenced DNS/TLS and RDAP redirect hosts (rdap.org -> rdap.verisign.com refused). SSRF was not weakened to force results.",
+    "throttle": ">=1.0 s between requests to the same host, single process, cached 200 responses, hard stop for a host on 429/rate-limit 403",
+    "deviations_from_design": [
+      "PyPI PEP 740: tool checks up to 3 latest files via the integrity API, not 1 file via Simple JSON (design ceiling was an estimate; actual request counts are reported).",
+      "Contributor proxy: only the small GitHub subset below, not all 222.",
+      "Domains/RDAP/TLS: Not checked (fake-IP VM), so design finding type 3 cannot be evaluated in this snapshot.",
+      "GitHub repo state/workflows: only the small subset below."
+    ]
+  },
+  "github_subset": {
+    "selected_before_bulk_results": ["npm:lodash", "npm:express", "npm:request", "npm:left-pad", "npm:debug", "pypi:requests", "pypi:flask", "pypi:nose", "pypi:six", "pypi:rich"],
+    "mode": "repo + workflows + contributors, no CODEOWNERS, unauthenticated, cached registry/deps.dev responses reused, stop on rate limit"
+  },
+  "validation": {
+    "seed": 20261215,
+    "critical_observed_types": ["npm_single_maintainer_account (UA001)", "repo_archived (UA007, subset only)", "domain/TLS expiry (not checked)", "package_deprecated_or_yanked_latest (UA018/UA025)"],
+    "method_limit": "census re-extraction from source APIs by a separate script verifies extraction, not independent ground truth about humans or succession"
+  }
+}
