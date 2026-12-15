@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.unforkable-cache/
+unforkable-audit-report/
+dist/
+build/
+*.egg-info/
+.venv/
