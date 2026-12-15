@@ -28,7 +28,7 @@ def parse_time(value):
     text = value.strip()
     # Python 3.10 fromisoformat rejects a trailing Z/z, nanosecond fractions
     # and colon-less offsets, all of which public APIs legitimately emit.
-    normalized = re.sub(r"(\.\d{6})\d+", r"\1", text)
+    normalized = re.sub(r"\.(\d+)", lambda m: "." + (m.group(1)[:6]).ljust(6, "0"), text, count=1)
     normalized = re.sub(r"[Zz]$", "+00:00", normalized)
     normalized = re.sub(r"([+-]\d{2})(\d{2})$", r"\1:\2", normalized)
     for fmt_text in (normalized, text):
