@@ -133,8 +133,11 @@ history is retained in `RESULTS.md` below the v3 section.
   239 tests, and a locally built wheel installed into a clean virtual
   environment passed a local smoke test (not a published package).
 - Real headless screenshots of the v3 snapshot report:
-  [`docs/screenshots/01-benchmark-overview-v3.png`](docs/screenshots/01-benchmark-overview-v3.png)
-  (findings-level screenshots are not published, for the same dual-use reason).
+  ![Benchmark overview](docs/screenshots/01-benchmark-overview-v3.png)
+
+  ![Removal drill](docs/screenshots/03-removal-drill.png)
+
+  (Findings-level screenshots are not published, for the same dual-use reason.)
   They show the snapshot report; supplement evidence is in the benchmark
   JSON.
 
