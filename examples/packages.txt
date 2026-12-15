@@ -1,0 +1,3 @@
+# One package per line: npm:name or pypi:name
+npm:left-pad
+pypi:requests
