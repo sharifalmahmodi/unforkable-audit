@@ -12,7 +12,7 @@ from .audit import analyse, collect
 from .benchmark import benchmark
 from .drill import run_drill
 from .http_client import HttpClient
-from .inputs import collect_inputs
+from .inputs import collect_inputs_with_versions
 from .models import SEVERITIES, SEVERITY_RANK, dump_json, validate_snapshot
 from .reports import to_html, to_json, to_markdown
 from .rules import RULES, explain
@@ -168,7 +168,7 @@ def main(argv=None, client=None, stdout=None, stderr=None):
         if args.command == "report" or (args.command == "audit" and args.snapshot):
             snapshot = load_snapshot(args.snapshot)
         else:
-            pairs = collect_inputs(
+            pairs, requested_versions = collect_inputs_with_versions(
                 specs=args.package,
                 list_texts=[_read(p) for p in args.list],
                 lock_texts=[_read(p) for p in args.package_lock],
@@ -183,7 +183,8 @@ def main(argv=None, client=None, stdout=None, stderr=None):
                                contributors=args.contributors,
                                codeowners=not args.no_codeowners,
                                github=not args.no_github,
-                               domains_doh=args.domains_doh)
+                               domains_doh=args.domains_doh,
+                               requested_versions=requested_versions)
             if args.save_snapshot:
                 _write_text(args.save_snapshot, dump_json(snapshot))
                 print(f"snapshot: {args.save_snapshot}", file=out)

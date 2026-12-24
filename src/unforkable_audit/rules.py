@@ -112,6 +112,17 @@ RULES = {
    "still have a single listed account. This rule is not used for organization-owned "
    "projects, whose team access is not enumerated in JSON.",
    "Add a second trusted PyPI Owner or document an organization/recovery path."),
+ "UA028": ("Installed version differs from audited latest version", "low",
+   "The input lockfile/pins name exact version(s) that are not the registry "
+   "latest. Deprecation (UA018), yanked files (UA025), staleness (UA017) and "
+   "provenance (UA005/UA006) in this report judge the latest version, so they "
+   "may not describe the copy actually installed; several installed copies "
+   "at different versions are listed together. Measured 2026-12-24 on 10 "
+   "real public lockfiles: 58.8% of sampled locked entries were not latest "
+   "and 11.3% of distinct packages were installed at multiple versions "
+   "(docs/version-blindness.json).",
+   "Read latest-based findings as upgrade-path evidence; check the installed "
+   "version's own deprecation/yank/provenance before acting on them."),
  "UA027": ("Listed GitHub repository is disabled", "high",
    "GitHub reports the listed repository as disabled (for example a policy or "
    "legal action); it is not a working fix path while disabled.",
@@ -211,6 +222,19 @@ def evaluate_package(pkg, now):
             add("UA005", pkg, "observed",
                 "No attestation for checked latest release file(s): "
                 + ", ".join(str(f) for f in provenance["checked_files"]) + ".")
+    requested = pkg.get("requested_versions") or []
+    latest_version = reg.get("latest_version")
+    def _norm(v):
+        return str(v).strip().lower().lstrip("v").replace("_", "-")
+    if requested and latest_version and any(
+            _norm(v) != _norm(latest_version) for v in requested):
+        add("UA028", pkg, "observed",
+            f"Input names version(s) {', '.join(requested)}; registry latest "
+            f"audited here is {latest_version}. Latest-based findings "
+            "(deprecation, yanked, staleness, provenance) may not describe "
+            "the installed copy" +
+            ("; multiple installed versions collapse into this one entry."
+             if len(requested) > 1 else "."))
     if reg.get("deprecated"):
         add("UA018", pkg, "observed", reg.get("deprecated_message") or "Marked deprecated.")
     age = _days_until(reg.get("latest_release_at"), now)

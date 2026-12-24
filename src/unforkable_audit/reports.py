@@ -69,6 +69,8 @@ def to_markdown(report):
               "protection are not visible.",
               "- PyPI JSON lists direct Owner/Maintainer roles and any organization, "
               "but not organization teams or team-derived access; those paths stay Unknown.",
+              "- Deprecation, yanked, staleness and provenance findings judge the registry "
+              "latest version; when your lockfile installs a different version, UA028 says so.",
               "- This tool does not transfer ownership, grant publish rights, or prove a "
               "package is safe. Accounts are not humans; identities are never merged "
               "across platforms by similar names.", ""]
@@ -162,7 +164,10 @@ def to_html(report):
     for pkg in report["packages"]:
         reg, repo = pkg.get("registry") or {}, pkg.get("repo") or {}
         out.append(f"<details><summary><code>{e(pkg['ecosystem'])}:{e(pkg['name'])}</code> "
-                   f"<small>{e(reg.get('latest_version') or '')} · {e(repo.get('full_name') or 'no repo')}</small></summary>"
+                   f"<small>latest {e(reg.get('latest_version') or '?')}"
+                   + (f" · installed {e(', '.join(pkg.get('requested_versions') or []))}"
+                      if pkg.get("requested_versions") else "")
+                   + f" · {e(repo.get('full_name') or 'no repo')}</small></summary>"
                    "<table><tr><th>Evidence field</th><th>State</th><th>Note</th></tr>")
         for item in pkg.get("evidence", []):
             out.append(f"<tr><td><code>{e(item['field'])}</code></td>"

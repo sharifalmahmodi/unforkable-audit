@@ -69,7 +69,8 @@ def empty_package(ecosystem, name):
         "ecosystem": ecosystem, "name": name,
         "id": f"package:{ecosystem}:{name}",
         "registry": {}, "repo": None, "repo_url_raw": None,
-        "domain": None, "baselines": {"scorecard": None, "contributors": None},
+        "domain": None, "requested_versions": [],
+        "baselines": {"scorecard": None, "contributors": None},
         "evidence": [], "sources": [], "errors": [],
     }
 
@@ -126,7 +127,7 @@ def validate_snapshot(data):
         for key, default in (("registry", {}), ("repo", None), ("domain", None),
                              ("baselines", {"scorecard": None, "contributors": None}),
                              ("evidence", []), ("sources", []), ("errors", []),
-                             ("repo_url_raw", None)):
+                             ("requested_versions", []), ("repo_url_raw", None)):
             pkg.setdefault(key, default)
         pkg.setdefault("id", f"package:{pkg['ecosystem']}:{pkg['name']}")
         need(isinstance(pkg["id"], str), f"{who} id must be a string")
@@ -185,6 +186,9 @@ def validate_snapshot(data):
             x.setdefault("sha256", None)
             need(opt_str(x["sha256"]), f"{who} source sha256 must be a string or null")
         need(isinstance(pkg["errors"], list), f"{who} errors must be a list")
+        need(isinstance(pkg["requested_versions"], list) and all(
+            isinstance(v, str) for v in pkg["requested_versions"]),
+            f"{who} requested_versions must be a list of strings")
     return data
 
 def dump_json(data) -> str:

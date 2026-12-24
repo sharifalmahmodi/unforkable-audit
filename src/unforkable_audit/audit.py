@@ -12,10 +12,18 @@ from .rules import evaluate
 
 def collect(client, pairs, domains=False, scorecard=False, contributors=False,
             codeowners=True, github_token=None, created_at=None, github=True,
-            domains_doh=False):
+            domains_doh=False, requested_versions=None):
     packages = []
     for ecosystem, name in pairs:
         pkg = empty_package(ecosystem, name)
+        pkg["requested_versions"] = list((requested_versions or {}).get(
+            (ecosystem, name), []))
+        if pkg["requested_versions"]:
+            add_evidence(pkg, "requested_version", "observed",
+                         pkg["requested_versions"],
+                         "exact version(s) named by the input lockfile/pins; "
+                         "registry findings judge the latest version, not "
+                         "necessarily this one (UA028 when they differ)")
         try:
             (fetch_npm if ecosystem == "npm" else fetch_pypi)(client, pkg)
         except (FetchError, ValueError) as exc:
