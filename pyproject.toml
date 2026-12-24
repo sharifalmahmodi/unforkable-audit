@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "unforkable-audit"
-version = "0.1.0"
+version = "0.2.0"
 description = "Read-only continuity audit of the assets you cannot fork: package name, publish authority, repository, release workflow, domain."
 readme = "README.md"
 requires-python = ">=3.10"

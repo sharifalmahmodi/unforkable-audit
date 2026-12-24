@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+title: "Unforkable Audit"
+message: "If you use this software, please cite it as below."
+type: software
+authors:
+  - family-names: "AL-MAHMODI"
+    given-names: "Sharif Ahmed Mohammed Musaed"
+version: 0.2.0
+date-released: "2026-12-24"
+license: MIT
+repository-code: "https://github.com/sharifalmahmodi/unforkable-audit"
+abstract: "Read-only continuity audit of the software supply-chain assets you cannot fork: package name, publish authority, release path, repository and domain, with explicit unknowns and a removal drill."

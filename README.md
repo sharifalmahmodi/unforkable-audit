@@ -92,6 +92,30 @@ The components of this problem are well studied and partly solved. This project 
 
 The narrow gap this project tests is the join: publish authority + release path + repository + domain, with explicit unknowns, a removal drill, and a replayable benchmark. Whether that join adds real signal over Scorecard and contributor concentration is an empirical question — see the proof gate below, not a marketing claim.
 
+## 0.2.0 — installed version vs audited latest (UA028)
+
+Until 0.2.0 the inputs discarded versions: a lockfile's nested copies
+collapsed to one name, requirement pins were stripped, and deprecation,
+yanked-file, staleness and provenance findings judged the registry
+**latest** version with no signal that you may run a different one.
+Measured 2026-12-24 on 10 real public `package-lock.json` files
+(11,653 entries; convenience sample, not prevalence): **58.8%** of a
+seeded 800-entry sample was locked at a version that is not latest
+(322 at a different major), and **11.3%** of distinct packages were
+installed at multiple versions in one lockfile
+([`docs/version-blindness.json`](docs/version-blindness.json),
+reproduce with `scripts/version_blindness_benchmark.py`).
+
+0.2.0 carries `requested_versions` from lockfiles, exact `==`/`===`
+requirements pins and versioned specs (`npm:name@1.2.3`,
+`pypi:name==1.2.3`) into the snapshot and report, and **UA028** flags
+every package whose installed version(s) differ from the audited
+latest. Per-version deprecation/yank/provenance collectors are not in
+0.2.0 — UA028 makes the gap visible instead of hiding it. Old snapshots
+without `requested_versions` still replay.
+
+![UA028 version-blindness benchmark output](docs/screenshots/05-version-blindness.png)
+
 ## Benchmark
 
 Fresh pre-registered run, 2026-12-15 — **proof gate: NOT YET**. Full
@@ -133,11 +157,8 @@ history is retained in `RESULTS.md` below the v3 section.
   239 tests, and a locally built wheel installed into a clean virtual
   environment passed a local smoke test (not a published package).
 - Real headless screenshots of the v3 snapshot report:
-  ![Benchmark overview](docs/screenshots/01-benchmark-overview-v3.png)
-
-  ![Removal drill](docs/screenshots/03-removal-drill.png)
-
-  (Findings-level screenshots are not published, for the same dual-use reason.)
+  [`docs/screenshots/01-benchmark-overview-v3.png`](docs/screenshots/01-benchmark-overview-v3.png)
+  (findings-level screenshots are not published, for the same dual-use reason).
   They show the snapshot report; supplement evidence is in the benchmark
   JSON.
 
