@@ -1,0 +1,23 @@
+{
+  "measured_at": "2026-12-24",
+  "question": "How often does the version a lockfile installs differ from the registry latest that Unforkable Audit 0.1.0 judged, with no signal to the user?",
+  "sample": "Convenience sample, not prevalence: 10 real public package-lock.json files fetched 2026-12-24 (rollup, axios, mocha, nest, TypeScript, three.js, socket.io, puppeteer, playwright, ionic-framework; an 11th, lodash, had no packages map entries). Latest = npm dist-tags at fetch time.",
+  "lockfiles": 10,
+  "entries": 11653,
+  "distinct_packages_summed_per_lockfile": 7573,
+  "multi_version_packages": 854,
+  "multi_version_share": 0.1128,
+  "sample_entries_seeded_20261224": 800,
+  "sample_resolved": 800,
+  "locked_not_latest": 470,
+  "locked_not_latest_share": 0.5875,
+  "locked_different_major": 322,
+  "examples_locked_vs_latest": [
+    ["eslint-visitor-keys", "3.4.3", "5.0.1"],
+    ["pacote", "13.6.2", "22.0.2"],
+    ["@babel/code-frame", "7.29.0", "8.1.8"],
+    ["@types/node", "20.19.43", "26.6.12"]
+  ],
+  "fix": "0.2.0 carries requested_versions from lockfiles, exact requirements pins and versioned specs into the snapshot and report, and UA028 flags every package whose installed version(s) differ from the audited latest. Per-version deprecation/yank/provenance collectors are not in 0.2.0 (declared limit).",
+  "reproduce": "scripts/version_blindness_benchmark.py <package-lock.json>..."
+}
