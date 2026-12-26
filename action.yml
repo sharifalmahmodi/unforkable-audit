@@ -7,6 +7,18 @@ inputs:
   requirements:
     description: Path to requirements.txt (optional)
     required: false
+  uv-lock:
+    description: Path to uv.lock (optional)
+    required: false
+  poetry-lock:
+    description: Path to poetry.lock (optional)
+    required: false
+  yarn-lock:
+    description: Path to yarn.lock, v1 or Berry (optional)
+    required: false
+  pnpm-lock:
+    description: Path to pnpm-lock.yaml (optional)
+    required: false
   packages:
     description: Space-separated npm:name / pypi:name specs (optional)
     required: false
@@ -40,6 +52,10 @@ runs:
         GITHUB_TOKEN: ${{ github.token }}
         UA_LOCK: ${{ inputs.package-lock }}
         UA_REQ: ${{ inputs.requirements }}
+        UA_UV: ${{ inputs.uv-lock }}
+        UA_POETRY: ${{ inputs.poetry-lock }}
+        UA_YARN: ${{ inputs.yarn-lock }}
+        UA_PNPM: ${{ inputs.pnpm-lock }}
         UA_PKGS: ${{ inputs.packages }}
         UA_DOMAINS: ${{ inputs.domains }}
         UA_DOMAINS_DOH: ${{ inputs.domains-doh }}
@@ -50,6 +66,10 @@ runs:
         args=(audit --out-dir "$UA_OUT" --save-snapshot "$UA_OUT-snapshot.json")
         [ -n "$UA_LOCK" ] && args+=(--package-lock "$UA_LOCK")
         [ -n "$UA_REQ" ] && args+=(--requirements "$UA_REQ")
+        [ -n "$UA_UV" ] && args+=(--uv-lock "$UA_UV")
+        [ -n "$UA_POETRY" ] && args+=(--poetry-lock "$UA_POETRY")
+        [ -n "$UA_YARN" ] && args+=(--yarn-lock "$UA_YARN")
+        [ -n "$UA_PNPM" ] && args+=(--pnpm-lock "$UA_PNPM")
         set -f  # package specs are words, never globs
         for p in $UA_PKGS; do args+=(--package "$p"); done
         [ "$UA_DOMAINS" = "true" ] && args+=(--domains)

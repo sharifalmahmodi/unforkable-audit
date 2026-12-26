@@ -32,6 +32,9 @@ PYTHONPATH=src python -m unforkable_audit audit --package-lock package-lock.json
   --save-snapshot snapshot.json --out-dir report
 PYTHONPATH=src python -m unforkable_audit audit --requirements requirements.txt --domains \
   --save-snapshot snapshot.json --out-dir report
+# ...or uv.lock / poetry.lock / yarn.lock / pnpm-lock.yaml, same shape:
+PYTHONPATH=src python -m unforkable_audit audit --uv-lock uv.lock \
+  --save-snapshot snapshot.json --out-dir report
 
 # Replay the exact same report offline, no network
 PYTHONPATH=src python -m unforkable_audit report --snapshot snapshot.json --out-dir report
@@ -66,7 +69,8 @@ Identities are never merged across platforms by similar names: `account:npm:alic
 ## How it works
 
 ```
-inputs (specs, list, package-lock.json v1-v3, requirements.txt)
+inputs (specs, list, package-lock.json v1-v3, requirements.txt,
+        uv.lock, poetry.lock, yarn.lock v1/Berry, pnpm-lock.yaml)
   -> collectors (npm, PyPI + PEP 740, GitHub, deps.dev, RDAP/DNS/TLS or DoH-only DNS)
      read-only, cached, throttled, timed out, rate-limit aware, SSRF-guarded
   -> dated snapshot (normalized facts + source URL/time/SHA-256, no raw bodies)
@@ -115,6 +119,25 @@ latest. Per-version deprecation/yank/provenance collectors are not in
 without `requested_versions` still replay.
 
 ![UA028 version-blindness benchmark output](docs/screenshots/05-version-blindness.png)
+
+## 0.3.0 — lockfile coverage (uv, poetry, yarn, pnpm)
+
+Until 0.3.0 the only lockfile input was `package-lock.json`. Pointing
+the existing flags at the other mainstream lockfiles was worse than an
+error: measured 2026-12-26 on five real public files (ruff `uv.lock`,
+poetry `poetry.lock`, react `yarn.lock` v1, berry `yarn.lock`, astro
+`pnpm-lock.yaml`), 0.2.0 recovered **zero** (name, version) pairs
+through any route, and the requirements route silently invented
+20–90 garbage package names per file (`build-constraints`, `importers`,
+…). 0.3.0 adds `--uv-lock`, `--poetry-lock`, `--yarn-lock` (v1 and
+Berry) and `--pnpm-lock`, recovering **81/81, 77/77, 2048/2048,
+1867/1867 and 2220/2220** ground-truth pairs respectively, with locked
+versions flowing into UA028. Non-registry entries (editable, virtual,
+git, directory, workspace, link) are skipped, never fetched
+([`docs/lockfile-coverage.json`](docs/lockfile-coverage.json),
+reproduce with `scripts/lockfile_coverage_benchmark.py`).
+
+![0.3.0 lockfile-coverage benchmark output](docs/screenshots/06-lockfile-coverage.png)
 
 ## Benchmark
 
