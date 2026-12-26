@@ -81,6 +81,14 @@ def build_parser():
     a.add_argument("--list", action="append", default=[], metavar="FILE")
     a.add_argument("--package-lock", action="append", default=[], metavar="FILE")
     a.add_argument("--requirements", action="append", default=[], metavar="FILE")
+    a.add_argument("--uv-lock", action="append", default=[], metavar="FILE",
+                   help="uv.lock (PyPI packages with locked versions)")
+    a.add_argument("--poetry-lock", action="append", default=[], metavar="FILE",
+                   help="poetry.lock (PyPI packages with locked versions)")
+    a.add_argument("--yarn-lock", action="append", default=[], metavar="FILE",
+                   help="yarn.lock, v1 or Berry (npm packages with locked versions)")
+    a.add_argument("--pnpm-lock", action="append", default=[], metavar="FILE",
+                   help="pnpm-lock.yaml (npm packages with locked versions)")
     a.add_argument("--snapshot", metavar="FILE", help="offline rerun from a saved snapshot (no network)")
     a.add_argument("--save-snapshot", metavar="FILE")
     a.add_argument("--domains", action="store_true", help="also check RDAP/DNS/TLS (slower)")
@@ -158,7 +166,8 @@ def main(argv=None, client=None, stdout=None, stderr=None):
                       "--min-interval a non-negative number", file=err)
                 return 2
             if args.snapshot and (args.package or args.list or args.package_lock
-                                  or args.requirements or args.save_snapshot
+                                  or args.requirements or args.uv_lock or args.poetry_lock
+                                  or args.yarn_lock or args.pnpm_lock or args.save_snapshot
                                   or args.domains or args.domains_doh or args.scorecard
                                   or args.contributors or args.no_github
                                   or args.no_codeowners):
@@ -172,10 +181,15 @@ def main(argv=None, client=None, stdout=None, stderr=None):
                 specs=args.package,
                 list_texts=[_read(p) for p in args.list],
                 lock_texts=[_read(p) for p in args.package_lock],
-                requirement_texts=[_read(p) for p in args.requirements])
+                requirement_texts=[_read(p) for p in args.requirements],
+                uv_texts=[_read(p) for p in args.uv_lock],
+                poetry_texts=[_read(p) for p in args.poetry_lock],
+                yarn_texts=[_read(p) for p in args.yarn_lock],
+                pnpm_texts=[_read(p) for p in args.pnpm_lock])
             if not pairs:
                 print("error: no packages given (use --package, --list, --package-lock, "
-                      "--requirements, or --snapshot)", file=err)
+                      "--requirements, --uv-lock, --poetry-lock, --yarn-lock, "
+                      "--pnpm-lock, or --snapshot)", file=err)
                 return 2
             http = client or HttpClient(cache_dir=None if args.no_cache else args.cache_dir,
                                         min_interval=args.min_interval, timeout=args.timeout)

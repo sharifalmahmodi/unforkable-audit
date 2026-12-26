@@ -216,7 +216,8 @@ def parse_requirements_versions(text):
 
 
 def collect_inputs_with_versions(specs=(), list_texts=(), lock_texts=(),
-                                 requirement_texts=()):
+                                 requirement_texts=(), uv_texts=(), poetry_texts=(),
+                                 yarn_texts=(), pnpm_texts=()):
     """(pairs, {(ecosystem, name): [requested versions]}).
 
     Specs/list entries may carry an exact version as npm:name@1.2.3 /
@@ -243,7 +244,120 @@ def collect_inputs_with_versions(specs=(), list_texts=(), lock_texts=(),
         for key, vs in parse_requirements_versions(text).items():
             for v in vs:
                 _add_version(versions, key[0], key[1], v)
+    extra_pairs = []
+    for texts, parser in ((uv_texts, parse_toml_lock), (poetry_texts, parse_toml_lock),
+                          (yarn_texts, parse_yarn_lock), (pnpm_texts, parse_pnpm_lock)):
+        for text in texts:
+            found_pairs, found_versions = parser(text)
+            extra_pairs += found_pairs
+            for (eco, name), vs in found_versions.items():
+                for v in vs:
+                    _add_version(versions, eco, name, v)
+    pairs = dedupe(pairs + extra_pairs)
     # npm names are case-preserving but dedupe is case-insensitive: re-key.
     by_lower = {(e, n.lower()): vs for (e, n), vs in versions.items()}
     return pairs, {(e, n): sorted(by_lower.get((e, n.lower()), []))
                    for e, n in pairs if by_lower.get((e, n.lower()))}
+
+
+# --- Lockfile coverage (0.3.0): uv.lock, poetry.lock, yarn.lock, pnpm-lock.yaml
+# Narrow parsers, no TOML/YAML dependency: each format's package entries have a
+# stable, line-oriented shape. Non-registry entries (editable/virtual/git/
+# directory/workspace/link) are skipped, never fetched or guessed.
+
+def _pairs_and_versions(ecosystem, name_versions):
+    versions = {}
+    for name, version in name_versions:
+        _add_version(versions, ecosystem, name, version)
+    pairs = dedupe([(ecosystem, n) for n, _ in name_versions])
+    return pairs, {k: sorted(v) for k, v in versions.items()}
+
+
+def parse_toml_lock(text):
+    """uv.lock / poetry.lock: [[package]] blocks with name + version.
+
+    Skips non-registry sources: uv `source = { editable|virtual|git|
+    directory = ... }`, poetry `[package.source] type = "git"|"directory"|
+    "file"`. Returns (pairs, versions) like collect_inputs_with_versions.
+    """
+    found = []
+    blocks = re.split(r"(?m)^\[\[package\]\]\s*$", text.lstrip("\ufeff"))[1:]
+    for block in blocks:
+        # Only the package's own table: stop at the next table header that is
+        # not [package.source] (dependencies etc. carry their own name keys).
+        head = re.split(r"(?m)^\[(?!package\.source\])", block, maxsplit=1)[0]
+        name = re.search(r'(?m)^name\s*=\s*"([^"]+)"', head)
+        version = re.search(r'(?m)^version\s*=\s*"([^"]+)"', head)
+        if not name or not version:
+            continue
+        if re.search(r"(?m)^source\s*=\s*\{\s*(editable|virtual|git|directory)\b", head):
+            continue
+        src_type = re.search(r'(?ms)^\[package\.source\]\s*.*?^type\s*=\s*"([^"]+)"', head)
+        if src_type and src_type.group(1) in ("git", "directory", "file"):
+            continue
+        norm = normalize_pypi(name.group(1))
+        if _PYPI_NAME.match(norm):
+            found.append((norm, version.group(1)))
+    return _pairs_and_versions("pypi", found)
+
+
+def _yarn_name_from_key(key):
+    """'@scope/name@^1.0' / 'name@npm:^1.0' -> package name or None."""
+    key = key.strip().strip('"')
+    m = re.match(r"^(@[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*"
+                 r"|[A-Za-z0-9][A-Za-z0-9._-]*)@", key)
+    return m.group(1) if m and _NPM_NAME.match(m.group(1)) else None
+
+
+def parse_yarn_lock(text):
+    """yarn.lock v1 and Berry. Berry: only `resolution: "name@npm:version"`
+    (workspace:/portal:/link:/patch: resolutions are not registry copies).
+    v1: entry headers + `version "x"`; git/tarball `resolved` lines skipped.
+    """
+    found = []
+    if "__metadata:" in text or re.search(r'(?m)^\s+resolution:\s*"', text):
+        for m in re.finditer(r'(?m)^\s+resolution:\s*"((?:@[^/"]+/)?[^@"]+)@npm:([^"]+)"', text):
+            if _NPM_NAME.match(m.group(1)):
+                found.append((m.group(1), m.group(2)))
+        return _pairs_and_versions("npm", found)
+    # v1: blocks separated by blank lines; header line(s) end with ':'
+    for block in re.split(r"\n\s*\n", text.lstrip("\ufeff")):
+        lines = [ln for ln in block.splitlines() if ln.strip() and not ln.startswith("#")]
+        if not lines or not lines[0].rstrip().endswith(":"):
+            continue
+        version = re.search(r'(?m)^\s+version\s+"([^"]+)"', block)
+        if not version:
+            continue
+        if re.search(r'(?m)^\s+resolved\s+"[^"]*(git\+|github\.com/[^"]*\.tgz)', block):
+            continue
+        first_key = lines[0].rstrip()[:-1].split(",")[0]
+        name = _yarn_name_from_key(first_key)
+        if name:
+            found.append((name, version.group(1)))
+    return _pairs_and_versions("npm", found)
+
+
+def parse_pnpm_lock(text):
+    """pnpm-lock.yaml: `snapshots:` keys (v9) or `packages:` keys (v6,
+    `/name@version:`). Peer suffixes `(...)` are stripped; link:/file:
+    versions never appear as snapshot keys and are refused if present.
+    """
+    found = []
+    section = None
+    for line in text.lstrip("\ufeff").splitlines():
+        if re.match(r"^(snapshots|packages):\s*$", line):
+            section = line.split(":")[0]
+            continue
+        if re.match(r"^[A-Za-z]", line):
+            section = None
+            continue
+        if section is None:
+            continue
+        m = re.match(r"^  '?/?((?:@[^/']+/)?[^'@\s]+)@([^':(\s]+)(?:\([^)]*\))?'?:\s*(\{\})?$", line)
+        if m and _NPM_NAME.match(m.group(1)) and not m.group(2).startswith(("link:", "file:")):
+            found.append((m.group(1), m.group(2)))
+    return _pairs_and_versions("npm", found)
+
+
+LOCKFILE_PARSERS = {"uv": parse_toml_lock, "poetry": parse_toml_lock,
+                    "yarn": parse_yarn_lock, "pnpm": parse_pnpm_lock}
